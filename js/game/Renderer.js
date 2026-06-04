@@ -64,8 +64,9 @@ export class Renderer {
     ctx.ellipse(cx, player.y + player.height + 4, player.width / 2, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    this._drawBasketBody(player);
-    this._drawSprite(asset, 'player', cx, cy - 4, player.width * 0.55);
+    const useBasket = asset?.id === 'bear' || asset?.id === 'basket';
+    if (useBasket) this._drawBasketBody(player);
+    this._drawSprite(asset, 'player', cx, cy - 4, useBasket ? player.width * 0.55 : player.width * 0.72);
     ctx.restore();
   }
 

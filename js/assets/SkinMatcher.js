@@ -1,5 +1,6 @@
 import { matchAsset, getAssetById, TEMPLATE_ASSET_IDS } from './AssetPack.js';
 import { TEMPLATE_META } from '../config/templates.js';
+import { resolveRolesFromPrompt } from './PromptSkinResolver.js';
 
 /**
  * @typedef {Object} GameSkin
@@ -24,15 +25,21 @@ const BG_PRESETS = {
 /**
  * @param {import('../intent/IntentSchema.js').GameIntent} intent
  * @param {import('./ImageLoader.js').ImageLoader} imageLoader
+ * @param {string} [rawPrompt] 孩子原始录入，用于素材匹配
  */
-export async function buildGameSkin(intent, imageLoader) {
+export async function buildGameSkin(intent, imageLoader, rawPrompt = '') {
   const ids = TEMPLATE_ASSET_IDS[intent.template];
   const meta = TEMPLATE_META[intent.template];
 
-  const player = resolveAsset(intent.player, ids.player, meta.defaults.player);
-  const target = resolveAsset(intent.target, ids.target, meta.defaults.target);
-  const enemy = resolveAsset(intent.enemy, ids.enemy, meta.defaults.enemy);
-  const background = resolveBackground(intent.background, ids.background, meta.defaults.background);
+  const roles = resolveRolesFromPrompt(rawPrompt, intent);
+  const player = roles.player;
+  const target = roles.target;
+  const enemy = roles.enemy;
+  const background = resolveBackground(
+    rawPrompt || intent.background,
+    ids.background,
+    meta.defaults.background
+  );
 
   await Promise.all([
     imageLoader.loadForAsset(player, 'player'),
@@ -48,16 +55,8 @@ export async function buildGameSkin(intent, imageLoader) {
     target,
     enemy,
     background,
+    matchedFromPrompt: roles.matchedLabels,
   };
-}
-
-/**
- * @param {string} keyword
- * @param {string} fallbackId
- * @param {string} defaultLabel
- */
-function resolveAsset(keyword, fallbackId, defaultLabel) {
-  return matchAsset(keyword) || matchAsset(defaultLabel) || getAssetById(fallbackId) || getAssetById('star');
 }
 
 /**

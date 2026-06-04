@@ -62,7 +62,7 @@ export class WorkshopController {
     try {
       const raw = await this.intentClassifier.classify(text);
       const intent = this.templateRouter.enrich(raw);
-      const skin = await buildGameSkin(intent, this.imageLoader);
+      const skin = await buildGameSkin(intent, this.imageLoader, text);
 
       this._enterPlayMode(intent, skin, raw.source);
       await this.orchestrator.mountAndPlay(intent, skin);
@@ -98,9 +98,16 @@ export class WorkshopController {
       this.ui.templateBadge.textContent = intent.template;
       this.ui.templateBadge.classList.remove('hidden');
     }
-    if (this.ui.previewPlayer) this.ui.previewPlayer.textContent = skin.player.label;
-    if (this.ui.previewScore) this.ui.previewScore.textContent = skin.target.label;
-    if (this.ui.previewObstacle) this.ui.previewObstacle.textContent = skin.enemy.label;
+    if (this.ui.previewPlayer) {
+      this.ui.previewPlayer.textContent = `${skin.player.emoji} ${skin.player.label}`;
+    }
+    if (this.ui.previewScore) {
+      this.ui.previewScore.textContent = `${skin.target.emoji} ${skin.target.label}`;
+    }
+    if (this.ui.previewObstacle) {
+      this.ui.previewObstacle.textContent = `${skin.enemy.emoji} ${skin.enemy.label}`;
+    }
+    document.getElementById('theme-preview')?.classList.remove('hidden');
   }
 
   showCreationMode() {

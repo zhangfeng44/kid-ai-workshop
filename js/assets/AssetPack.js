@@ -40,7 +40,33 @@ const ENTRIES = [
   { id: 'castle', label: '城堡', emoji: '🏰', color: '#9B5DE5', aliases: ['城堡', '王国', '要塞'] },
   { id: 'room', label: '房间', emoji: '🏠', color: '#FFC8DD', aliases: ['房间', '温馨', '小家', '客厅'] },
   { id: 'grass', label: '草地', emoji: '🌿', color: '#6BCB77', aliases: ['草地', '蓝天', '蓝天草地', '草原'] },
+  { id: 'pig', label: '小猪', emoji: '🐷', color: '#FFB5A7', aliases: ['小猪', '猪', '猪猪', '粉猪'] },
+  { id: 'balloon', label: '气球', emoji: '🎈', color: '#FF6B9D', aliases: ['气球', '泡泡', '五彩气球', '打气球'] },
+  { id: 'dog', label: '小狗', emoji: '🐶', color: '#D4A574', aliases: ['小狗', '狗', '狗狗'] },
+  { id: 'panda', label: '熊猫', emoji: '🐼', color: '#E9ECEF', aliases: ['熊猫', '大熊猫'] },
+  { id: 'duck', label: '鸭子', emoji: '🦆', color: '#FFD60A', aliases: ['鸭子', '小鸭', '黄鸭'] },
+  { id: 'chicken', label: '小鸡', emoji: '🐥', color: '#FFE066', aliases: ['小鸡', '鸡', '母鸡'] },
+  { id: 'frog', label: '青蛙', emoji: '🐸', color: '#6BCB77', aliases: ['青蛙', '蛤蟆'] },
+  { id: 'bee', label: '蜜蜂', emoji: '🐝', color: '#FFD60A', aliases: ['蜜蜂', '小蜜蜂'] },
+  { id: 'flower', label: '花朵', emoji: '🌸', color: '#FFAFCC', aliases: ['花', '花朵', '鲜花', '樱花'] },
+  { id: 'cake', label: '蛋糕', emoji: '🎂', color: '#FFB3C6', aliases: ['蛋糕', '奶油蛋糕'] },
+  { id: 'icecream', label: '冰淇淋', emoji: '🍦', color: '#FFC8DD', aliases: ['冰淇淋', '雪糕', '冰棍'] },
+  { id: 'football', label: '足球', emoji: '⚽', color: '#FFFFFF', aliases: ['足球', '球', '皮球'] },
+  { id: 'basketball', label: '篮球', emoji: '🏀', color: '#E85D04', aliases: ['篮球'] },
+  { id: 'arrow', label: '箭', emoji: '🏹', color: '#8B5A2B', aliases: ['箭', '弓箭', '箭矢'] },
+  { id: 'magic', label: '魔法', emoji: '✨', color: '#9B5DE5', aliases: ['魔法', '魔杖', '法术'] },
+  { id: 'cloud', label: '云朵', emoji: '☁️', color: '#E9ECEF', aliases: ['云', '云朵', '白云'] },
+  { id: 'rainbow', label: '彩虹', emoji: '🌈', color: '#FF6B9D', aliases: ['彩虹'] },
+  { id: 'beach', label: '海滩', emoji: '🏖️', color: '#48CAE4', aliases: ['海滩', '沙滩', '大海'] },
+  { id: 'forest', label: '森林', emoji: '🌲', color: '#2D6A4F', aliases: ['森林', '树林', '丛林'] },
 ];
+
+/** 单字 → emoji 动态兜底 */
+const CHAR_EMOJI = {
+  猪: '🐷', 猫: '🐱', 狗: '🐶', 熊: '🐻', 兔: '🐰', 鱼: '🐟', 鸟: '🐦', 龙: '🐉',
+  球: '⚽', 花: '🌸', 星: '⭐', 糖: '🍬', 果: '🍎', 车: '🚗', 雷: '⚡', 火: '🔥',
+  气: '🎈', 泡: '🎈', 蜂: '🐝', 蛙: '🐸', 鸭: '🦆', 鸡: '🐥', 猪: '🐷', 云: '☁️',
+};
 
 /** 各模板默认素材 id */
 export const TEMPLATE_ASSET_IDS = {
@@ -95,6 +121,68 @@ export function matchAsset(text) {
  * @param {AssetRole} role
  * @param {string[]} excludeLabels
  */
+/**
+ * 扫描全文，按最长匹配、从左到右去重
+ * @param {string} text
+ * @returns {{ entry: AssetEntry, alias: string, index: number }[]}
+ */
+export function scanTextForAssets(text) {
+  if (!text?.trim()) return [];
+  const hits = [];
+  for (const [alias, { entry }] of aliasIndex) {
+    let idx = text.indexOf(alias);
+    while (idx !== -1) {
+      hits.push({ entry, alias, index: idx, len: alias.length });
+      idx = text.indexOf(alias, idx + 1);
+    }
+  }
+  hits.sort((a, b) => a.index - b.index || b.len - a.len);
+
+  const used = [];
+  const out = [];
+  for (const h of hits) {
+    const end = h.index + h.len;
+    const overlap = used.some(([s, e]) => !(end <= s || h.index >= e));
+    if (overlap) continue;
+    const dup = out.some((o) => o.entry.id === h.entry.id);
+    if (dup) continue;
+    used.push([h.index, end]);
+    out.push(h);
+  }
+  return out;
+}
+
+/**
+ * 词库没有时，按关键字生成动态素材（仍用 emoji 绘制）
+ * @param {string} keyword
+ * @returns {AssetEntry | null}
+ */
+export function createDynamicAsset(keyword) {
+  const k = (keyword || '').trim().replace(/[的了吗啊呀]/g, '');
+  if (!k || k.length > 12) return null;
+  const hit = matchAsset(k);
+  if (hit) return hit;
+
+  let emoji = '✨';
+  for (const ch of k) {
+    if (CHAR_EMOJI[ch]) {
+      emoji = CHAR_EMOJI[ch];
+      break;
+    }
+  }
+  if (k.includes('气球')) emoji = '🎈';
+  if (k.includes('猪')) emoji = '🐷';
+
+  const hue = [...k].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+  return {
+    id: `dyn-${k}`,
+    label: k,
+    emoji,
+    color: `hsl(${hue}, 70%, 55%)`,
+    aliases: [k],
+  };
+}
+
 export function findInPhrase(phrase, role, excludeLabels = []) {
   const exclude = new Set(excludeLabels);
   const candidates = [];

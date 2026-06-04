@@ -1,6 +1,6 @@
 import { TEMPLATE_META, TEMPLATE_IDS } from '../config/templates.js';
 import { normalizeIntent } from './IntentSchema.js';
-import { matchAsset, TEMPLATE_ASSET_IDS, getAssetById } from '../assets/AssetPack.js';
+import { resolveRolesFromPrompt } from '../assets/PromptSkinResolver.js';
 
 /**
  * 离线关键词打分 — API 不可用时的兜底
@@ -29,83 +29,39 @@ export class LocalIntentClassifier {
     if (best <= 0) template = 'CATCH';
 
     const meta = TEMPLATE_META[/** @type {keyof typeof TEMPLATE_META} */ (template)];
-    const extracted = extractEntities(text, meta.defaults, /** @type {keyof typeof TEMPLATE_ASSET_IDS} */ (template));
+    const draft = {
+      template,
+      gameTitle: '',
+      player: meta.defaults.player,
+      target: meta.defaults.target,
+      enemy: meta.defaults.enemy,
+      background: meta.defaults.background,
+    };
+    const roles = resolveRolesFromPrompt(text, draft);
+
+    const shootHit = text.match(/(.{1,8}?)打(.{1,10})/);
+    const title = shootHit
+      ? `${roles.player.label}打${roles.enemy.label}大作战`
+      : buildTitle(roles, template);
 
     return normalizeIntent({
       template,
-      gameTitle: buildTitle(extracted, template),
-      player: extracted.player,
-      target: extracted.target,
-      enemy: extracted.enemy,
-      background: extracted.background,
+      gameTitle: title,
+      player: roles.player.label,
+      target: roles.target.label,
+      enemy: roles.enemy.label,
+      background: meta.defaults.background,
     });
   }
 }
 
 /**
- * @param {string} text
- * @param {import('../config/templates.js').TemplateDefaults} defaults
- */
-/**
- * @param {string} text
- * @param {import('../config/templates.js').TemplateDefaults} defaults
- * @param {keyof typeof TEMPLATE_ASSET_IDS} templateId
- */
-function extractEntities(text, defaults, templateId) {
-  const ids = TEMPLATE_ASSET_IDS[templateId];
-  const player = matchAsset(text)?.label || pickKeyword(text, defaults.player) || defaults.player;
-  const target =
-    matchAsset(text.replace(player, ''))?.label || pickKeywordTarget(text) || defaults.target;
-  const enemy = pickEnemy(text) || defaults.enemy;
-  const bg = matchAsset(pickBackground(text) || text)?.label || pickBackground(text) || defaults.background;
-  const fb = (id) => getAssetById(id)?.label;
-  return {
-    player: player || fb(ids.player) || defaults.player,
-    target: target || fb(ids.target) || defaults.target,
-    enemy: enemy || fb(ids.enemy) || defaults.enemy,
-    background: bg,
-  };
-}
-
-/** @param {string} text @param {string} fallback */
-function pickKeyword(text, fallback) {
-  const m = text.match(/(?:主角|英雄|我是|当)(.{1,8}?)(?:[，,]|$)/);
-  if (m) return m[1].replace(/[的了]/g, '').trim() || fallback;
-  return fallback;
-}
-
-/** @param {string} text */
-function pickBackground(text) {
-  const m = text.match(/(?:在|去|背景|世界)(.{1,10}?)(?:里|中|上|玩|游戏)/);
-  return m ? m[1].trim() : null;
-}
-
-/** @param {string} text */
-function pickKeywordTarget(text) {
-  const m = text.match(/(?:接|吃|收集|捡|打)(.{1,8}?)(?:[，,]|$|躲|避)/);
-  return m ? m[1].trim() : null;
-}
-
-/** @param {string} text */
-function pickEnemy(text) {
-  const m = text.match(/(?:躲|避|躲开|躲避|避开|消灭|打)(.{1,10}?)(?:[，,。！]|$)/);
-  if (m) {
-    const a = matchAsset(m[1]);
-    if (a) return a.label;
-    return m[1].trim();
-  }
-  return null;
-}
-
-/**
- * @param {{ player: string, target: string }} ex
+ * @param {{ player: {label:string}, enemy: {label:string} }} roles
  * @param {string} template
  */
-function buildTitle(ex, template) {
-  const verbs = { CATCH: '接', RUN: '冲冲', SHOOT: '保卫', CLICK: '喂养' };
-  const v = verbs[/** @type {keyof typeof verbs} */ (template)] || '冒险';
-  if (template === 'CATCH') return `${ex.player}${v}${ex.target}大冒险`;
-  if (template === 'RUN') return `${ex.player}${v}记`;
-  if (template === 'SHOOT') return `${ex.player}大战${ex.enemy}`;
-  return `${ex.player}的${v}时光`;
+function buildTitle(roles, template) {
+  if (template === 'SHOOT') return `${roles.player.label}大战${roles.enemy.label}`;
+  if (template === 'CATCH') return `${roles.player.label}接${roles.target?.label || '宝贝'}大冒险`;
+  if (template === 'RUN') return `${roles.player.label}冲冲记`;
+  return `${roles.player.label}的欢乐时光`;
 }

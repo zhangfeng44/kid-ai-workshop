@@ -9,11 +9,14 @@ const SYSTEM_PROMPT = `你是少儿游戏创意意图分类器。根据孩子的
 - SHOOT：打、开枪、保卫、射击、魔法消灭、炮台
 - CLICK：喂、点碎、消除、养宠物、点击喂养
 
-【默认元素参考】
+【默认元素参考 — 仅当孩子没提到具体事物时才用】
 CATCH: 小熊 / 苹果 / 炸弹
 RUN: 小车 / 金币 / 路障
-SHOOT: 炮台 / 子弹 / 怪兽
-CLICK: 小猫 / 小鱼 / 爱心（enemy 在点击类里指需避开的坏点击物，如炸弹）
+SHOOT: 主角用孩子说的角色（如小猪），enemy 用被打的物体（如气球），target 用子弹/箭
+CLICK: 小猫 / 小鱼 / 炸弹
+
+【重要】player、target、enemy、background 必须从原文提取具体中文名词。
+例：「小猪打气球」→ template:SHOOT, player:小猪, enemy:气球, target:子弹, gameTitle:小猪打气球大作战
 
 你必须只输出一个 JSON 对象，不要 markdown，不要解释，字段如下：
 {
