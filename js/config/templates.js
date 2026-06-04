@@ -14,7 +14,7 @@ export const TEMPLATE_META = {
     label: '跑酷冲刺',
     defaults: { player: '小车', target: '金币', enemy: '路障', background: '公路' },
     hint: '空格 / 点击跳跃 · 收集金币，躲开路障！',
-    keywords: ['跑', '飞', '赛车', '躲避', '冲刺', '跑酷', '开车', '跳'],
+    keywords: ['跑', '飞', '赛车', '躲避', '冲刺', '跑酷', '开车', '开汽车', '汽车', '跳'],
   },
   SHOOT: {
     label: '保卫射击',

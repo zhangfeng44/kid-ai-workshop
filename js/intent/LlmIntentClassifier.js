@@ -1,22 +1,23 @@
 import { getApiKey, LLM_CONFIG } from '../config/api.js';
 import { parseIntentJson } from './IntentSchema.js';
 
-const SYSTEM_PROMPT = `你是少儿游戏创意意图分类器。根据孩子的口述/文字，判断最适合的游戏模板，并提取换皮关键词。
+const SYSTEM_PROMPT = `你是少儿游戏创意意图分类器。先识别「玩法动词」，再填槽位。
 
-【四类模板 — 只能选其一】
-- CATCH：接住、掉落、收集、捡起、篮子里接东西
-- RUN：跑、飞、赛车、躲避障碍、冲刺、跑酷
-- SHOOT：打、开枪、保卫、射击、魔法消灭、炮台
-- CLICK：喂、点碎、消除、养宠物、点击喂养
+【动词 → 模板】
+- 打/射击/消灭 → SHOOT（例：奥特曼打怪兽 → player奥特曼, enemy怪兽）
+- 跑/开(车)/飞/躲/赛车 → RUN（例：小猪开汽车 → player小猪，不是接金币）
+- 接/捡/收集/吃(食物) → CATCH（例：小熊接苹果 → player小熊, target苹果）
+- 喂/养/点 → CLICK（例：喂小猫吃鱼 → player小猫, target鱼）
 
-【默认元素参考 — 仅当孩子没提到具体事物时才用】
-CATCH: 小熊 / 苹果 / 炸弹
-RUN: 小车 / 金币 / 路障
-SHOOT: 主角用孩子说的角色（如小猪），enemy 用被打的物体（如气球），target 用子弹/箭
-CLICK: 小猫 / 小鱼 / 炸弹
+【槽位规则 A+动词+B】
+- SHOOT: player=A, enemy=B, target=子弹
+- RUN: player=A（开汽车时 A=小猪，汽车是道具不是 CATCH 的得分物）
+- CATCH: player=A, target=B
+- CLICK: player=被喂的宠物, target=食物
 
-【重要】player、target、enemy、background 必须从原文提取具体中文名词。
-例：「小猪打气球」→ template:SHOOT, player:小猪, enemy:气球, target:子弹, gameTitle:小猪打气球大作战
+【默认仅在孩子没提到时用】CATCH小熊/苹果/炸弹；RUN小车/金币/路障；SHOOT炮台/子弹/怪兽；CLICK小猫/小鱼/炸弹
+
+player/target/enemy/background 必须来自原文具体名词。只输出 JSON：
 
 你必须只输出一个 JSON 对象，不要 markdown，不要解释，字段如下：
 {
