@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>少儿 AI 游戏创作工坊</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            candy: { pink: '#FF6B9D', purple: '#9B5DE5', yellow: '#FEE440', sky: '#00BBF9' },
+          },
+          fontFamily: { kids: ['"Comic Sans MS"', '"PingFang SC"', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body class="min-h-screen bg-gradient-to-br from-candy-pink/20 via-candy-purple/10 to-candy-sky/20 font-kids text-slate-800">
+
+  <header id="workspace-header" class="text-center py-4 px-4 relative">
+    <button id="btn-back-create" type="button"
+      class="hidden absolute left-4 top-1/2 -translate-y-1/2 text-sm text-candy-purple font-bold px-3 py-1 rounded-full bg-white shadow hover:bg-candy-yellow/30">
+      ← 重新创作
+    </button>
+    <p class="text-sm text-candy-purple font-semibold tracking-wide">✨ 辛甜老师 · 少儿 AI 创作工坊</p>
+    <h1 id="game-title" class="text-2xl md:text-3xl font-bold text-candy-purple mt-1 drop-shadow-sm">
+      小熊接苹果冒险记
+    </h1>
+    <p id="workspace-subtitle" class="text-slate-500 text-sm mt-1">说出你的创意，AI 帮你选游戏类型并开玩！</p>
+    <span id="template-badge"
+      class="hidden inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full bg-candy-yellow text-candy-purple shadow">
+      CATCH
+    </span>
+  </header>
+
+  <main id="workspace-main" class="max-w-4xl mx-auto px-4 pb-8 flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <section id="game-section" class="w-full lg:flex-1 flex flex-col items-center relative">
+      <div class="relative rounded-3xl shadow-2xl border-4 border-white overflow-hidden bg-sky-100">
+        <canvas id="game-canvas" width="480" height="640" class="block max-w-full h-auto"></canvas>
+        <div id="score-hud" class="absolute top-3 left-3 bg-white/90 rounded-full px-4 py-1 text-lg font-bold text-candy-purple shadow">
+          得分: <span id="score-value">0</span>
+        </div>
+        <div id="lives-hud" class="absolute top-3 right-3 bg-white/90 rounded-full px-3 py-1 text-sm font-bold text-red-500 shadow">
+          ❤️ <span id="lives-value">3</span>
+        </div>
+        <div id="loading-overlay"
+          class="hidden absolute inset-0 flex flex-col items-center justify-center bg-candy-purple/75 text-white z-10">
+          <p class="text-2xl font-bold animate-pulse">🪄 AI 正在理解你的愿望…</p>
+          <p class="text-sm mt-2 opacity-90">意图分类 · 模板匹配 · 魔法换皮</p>
+        </div>
+      </div>
+      <p id="game-hint" class="text-xs text-slate-400 mt-2 text-center max-w-md">
+        说完整句话后自动开玩，或点击「魔法变身」
+      </p>
+    </section>
+
+    <aside id="creation-panel" class="w-full lg:w-80 flex flex-col gap-4">
+
+      <div class="bg-white rounded-2xl p-4 shadow-lg border-2 border-candy-yellow/50">
+        <label for="prompt-input" class="block text-sm font-bold text-candy-purple mb-2">🎤 说出你的游戏创意</label>
+        <div class="flex gap-2 mb-2">
+          <button id="btn-mic" type="button"
+            class="flex-shrink-0 w-12 h-12 rounded-full bg-candy-pink text-white text-xl shadow-lg hover:scale-105 active:scale-95 transition-transform"
+            title="开始语音输入" aria-label="麦克风">
+            🎙️
+          </button>
+          <span id="mic-status" class="self-center text-xs text-slate-400">说完自动开玩</span>
+        </div>
+        <textarea id="prompt-input" rows="4" placeholder="例如：我要开赛车在公路上跑，躲路障捡金币！"
+          class="w-full rounded-xl border-2 border-candy-sky/30 p-3 text-sm focus:outline-none focus:border-candy-purple resize-none"></textarea>
+      </div>
+
+      <div class="bg-white/90 rounded-xl p-3 border border-candy-sky/40">
+        <label for="api-key-input" class="block text-xs font-bold text-slate-500 mb-1">🔑 OpenAI API Key（gpt-4o-mini）</label>
+        <input id="api-key-input" type="password" placeholder="sk-... 仅存本机浏览器"
+          class="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs" autocomplete="off" />
+        <p id="api-status" class="text-[10px] text-slate-400 mt-1 leading-snug"></p>
+      </div>
+
+      <button id="btn-magic" type="button"
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-candy-purple to-candy-pink text-white text-lg font-bold shadow-xl hover:shadow-2xl hover:scale-[1.02] active:scale-95 transition-all">
+        ✨ 魔法变身 · 立即开玩
+      </button>
+
+      <button id="btn-start" type="button"
+        class="w-full py-3 rounded-2xl bg-candy-sky text-white font-bold shadow-lg hover:opacity-90 transition">
+        🎮 用文字创意开玩
+      </button>
+
+      <div class="bg-white/80 rounded-xl p-3 text-xs text-slate-600">
+        <p class="font-bold text-candy-purple mb-1">四类 AI 游戏模板</p>
+        <ul class="space-y-0.5 text-[11px]">
+          <li><b>CATCH</b> 接住 · 收集</li>
+          <li><b>RUN</b> 跑酷 · 赛车 · 冲刺</li>
+          <li><b>SHOOT</b> 射击 · 保卫</li>
+          <li><b>CLICK</b> 喂养 · 点点消</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div id="game-over-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="bg-gradient-to-r from-candy-pink to-candy-purple px-6 py-4 text-white text-center">
+        <h2 id="modal-title" class="text-xl font-bold">🎉 太棒啦！</h2>
+        <p id="modal-score-text" class="text-sm opacity-90 mt-1">你得了 0 分</p>
+      </div>
+
+      <div id="share-poster" class="p-5 bg-gradient-to-b from-amber-50 to-pink-50 border-y-4 border-dashed border-candy-yellow">
+        <p id="poster-theme" class="text-center text-lg font-bold text-candy-purple leading-snug mb-3">
+          「我的小宇宙冒险」
+        </p>
+        <p class="text-center text-sm text-slate-600 leading-relaxed px-2">
+          想让孩子从玩游戏变成<br />
+          <strong class="text-candy-pink">「用 AI 创造游戏」</strong>？<br />
+          扫码领取辛甜老师的 <span class="text-candy-purple font-bold">3 节少儿 AI 体验课</span>
+        </p>
+        <div class="flex justify-center mt-4">
+          <img src="assets/qr-placeholder.svg" alt="扫码领取体验课" width="120" height="120" class="rounded-lg border-2 border-white shadow-md bg-white" />
+        </div>
+        <p class="text-center text-xs text-slate-400 mt-2">长按保存海报 · 分享到朋友圈</p>
+      </div>
+
+      <div class="flex gap-3 p-4">
+        <button id="btn-play-again" type="button" class="flex-1 py-3 rounded-xl bg-candy-sky text-white font-bold hover:opacity-90">
+          再玩一次
+        </button>
+        <button id="btn-close-modal" type="button" class="flex-1 py-3 rounded-xl border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50">
+          关闭
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

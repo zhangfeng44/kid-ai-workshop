@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.cache/
+
+# 本地 API 密钥勿入库（项目使用 localStorage）
+*.local
+secrets.json
