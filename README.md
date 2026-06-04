@@ -25,14 +25,14 @@ python3 -m http.server 3456
 2. **在 GitHub 新建空仓库**（不要勾选 README）  
    https://github.com/new?name=kid-ai-workshop
 
-3. **一键推送**（把 `你的用户名` 换成 GitHub 登录名）：
+3. **一键推送**：
 
    ```bash
    cd "/Users/zhangfeng/Desktop/kid AI"
-   bash scripts/github-publish.sh 你的用户名 kid-ai-workshop
+   bash scripts/github-publish.sh zhangfeng44 kid-ai-workshop
    ```
 
-推送成功后访问：`https://github.com/你的用户名/kid-ai-workshop`
+推送成功后访问：https://github.com/zhangfeng44/kid-ai-workshop
 
 ## 意图分类 JSON（大模型严格输出）
 

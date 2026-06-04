@@ -5,14 +5,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-GITHUB_USER="${1:-}"
+GITHUB_USER="${1:-zhangfeng44}"
 REPO_NAME="${2:-kid-ai-workshop}"
-
-if [[ -z "$GITHUB_USER" ]]; then
-  echo "用法: bash scripts/github-publish.sh <你的GitHub用户名> [仓库名]"
-  echo "示例: bash scripts/github-publish.sh zhangfeng kid-ai-workshop"
-  exit 1
-fi
 
 PUBKEY_FILE="${HOME}/.ssh/id_ed25519.pub"
 if [[ ! -f "$PUBKEY_FILE" ]]; then
