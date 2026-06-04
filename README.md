@@ -11,6 +11,29 @@ python3 -m http.server 3456
 
 打开 http://localhost:3456
 
+## 推送到 GitHub
+
+本地已完成 `git init` 与首次提交。本机未安装 GitHub CLI，请按下面 **3 步** 完成推送（只需做一次 SSH 配置）：
+
+1. **添加 SSH 公钥**  
+   打开 https://github.com/settings/ssh/new ，将下面命令输出的整行粘贴到 Key 框：
+
+   ```bash
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+2. **在 GitHub 新建空仓库**（不要勾选 README）  
+   https://github.com/new?name=kid-ai-workshop
+
+3. **一键推送**（把 `你的用户名` 换成 GitHub 登录名）：
+
+   ```bash
+   cd "/Users/zhangfeng/Desktop/kid AI"
+   bash scripts/github-publish.sh 你的用户名 kid-ai-workshop
+   ```
+
+推送成功后访问：`https://github.com/你的用户名/kid-ai-workshop`
+
 ## 意图分类 JSON（大模型严格输出）
 
 ```json
